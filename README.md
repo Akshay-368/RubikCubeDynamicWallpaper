@@ -42,6 +42,7 @@ flowchart LR
 ```text
 RubikCubeWallpaper/
 ├── README.md                          # Project documentation
+├── SETUP_AND_RESTORE.md               # Clean uninstall & fresh GitHub restore guide
 ├── RubikCube.py                       # Original prototype/reference script (kept untouched)
 ├── runs/
 │   ├── sample_solve.json              # Raw exported scramble + solve run (seed 42)
@@ -64,6 +65,8 @@ RubikCubeWallpaper/
 ---
 
 ## Setup & Requirements
+
+> Want to delete this folder to save disk space and restore everything later? See **[SETUP_AND_RESTORE.md](SETUP_AND_RESTORE.md)** for the full step-by-step clean uninstall & fresh clone guide.
 
 ### 1. Python (Phase 1)
 - **Python 3.10+** (developed and tested on Python 3.12)
