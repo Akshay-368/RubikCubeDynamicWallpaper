@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, List, Optional, Tuple
 
-from .cube import BACK, BOTTOM, FRONT, LEFT, RIGHT, RubiksCube, TOP
+from .cube import BACK, BOTTOM, FRONT, LEFT, RIGHT, RubiksCube, TOP, simplify_moves
 
 Coord = Tuple[int, int, int]
 
@@ -141,8 +141,8 @@ class _MoveRecorder:
             self.cube.apply_move(m)
             self._current.append(m)
 
-    def finish_stage(self, name: str, colors_only: bool = False) -> StageResult:
-        moves = self._current
+    def finish_stage(self, name: str, colors_only: bool = False, simplify: bool = False) -> StageResult:
+        moves = simplify_moves(self._current) if simplify else self._current
         self._current = []
         return StageResult(
             stage=name,
@@ -542,11 +542,19 @@ def _orient_yellow_corners(rec: _MoveRecorder) -> None:
         raise RuntimeError("Cube is not solved after orienting yellow corners")
 
 
-def solve_beginners_method(cube: RubiksCube, colors_only_nets: bool = False) -> SolveResult:
+def solve_beginners_method(
+    cube: RubiksCube,
+    colors_only_nets: bool = False,
+    simplify: bool = False,
+) -> SolveResult:
     """Solve a copy of `cube` using the Beginner's Method.
 
     The input `cube` is not mutated. Returns a SolveResult containing every
     stage's name, move list, and resulting cube state.
+
+    If `simplify=True`, redundant consecutive same-axis moves within each stage
+    are collapsed (e.g., ``U U U -> U'``, ``D2 D' -> D``, ``U y' U y' U y' -> U' y``)
+    while preserving every Beginner's Method stage boundary.
     """
     working = cube.copy()
     initial_state = working.to_list()
@@ -564,31 +572,31 @@ def solve_beginners_method(cube: RubiksCube, colors_only_nets: bool = False) -> 
     _orient_white_to_top(rec)
     orient_moves = rec._current
     if orient_moves:
-        stages.append(rec.finish_stage("Orient White to Top", colors_only=colors_only_nets))
+        stages.append(rec.finish_stage("Orient White to Top", colors_only=colors_only_nets, simplify=simplify))
 
     _solve_white_cross(rec)
-    stages.append(rec.finish_stage("White Cross", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("White Cross", colors_only=colors_only_nets, simplify=simplify))
 
     _solve_white_corners(rec)
-    stages.append(rec.finish_stage("White Corners (First Layer)", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("White Corners (First Layer)", colors_only=colors_only_nets, simplify=simplify))
 
     rec.do("x2")
-    stages.append(rec.finish_stage("Flip Cube (Yellow on Top)", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Flip Cube (Yellow on Top)", colors_only=colors_only_nets, simplify=simplify))
 
     _solve_middle_layer(rec)
-    stages.append(rec.finish_stage("Middle Layer Edges", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Middle Layer Edges", colors_only=colors_only_nets, simplify=simplify))
 
     _solve_yellow_cross(rec)
-    stages.append(rec.finish_stage("Yellow Cross", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Yellow Cross", colors_only=colors_only_nets, simplify=simplify))
 
     _align_yellow_edges(rec)
-    stages.append(rec.finish_stage("Align Yellow Cross Edges", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Align Yellow Cross Edges", colors_only=colors_only_nets, simplify=simplify))
 
     _position_yellow_corners(rec)
-    stages.append(rec.finish_stage("Position Yellow Corners", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Position Yellow Corners", colors_only=colors_only_nets, simplify=simplify))
 
     _orient_yellow_corners(rec)
-    stages.append(rec.finish_stage("Orient Yellow Corners (Solved)", colors_only=colors_only_nets))
+    stages.append(rec.finish_stage("Orient Yellow Corners (Solved)", colors_only=colors_only_nets, simplify=simplify))
 
     return SolveResult(
         initial_state=initial_state,

@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Blender backup files & large rendered videos
+*.blend1
+*.blend2
+*.mp4
+*.webm
+

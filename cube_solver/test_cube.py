@@ -19,6 +19,7 @@ from cube_solver.cube import (
     VALID_BASE_MOVES,
     invert_sequence,
     parse_move,
+    simplify_moves,
 )
 from cube_solver.export import export_run_to_json
 from cube_solver.solver import ALGO_NIKLAS, ALGO_SUNE, solve_beginners_method
@@ -272,6 +273,38 @@ class TestBeginnersMethodSolver(unittest.TestCase):
                 verify.apply_moves(scramble)
                 verify.apply_moves(rot)
                 verify.apply_moves(result.all_moves)
+                self.assertTrue(verify.is_solved())
+
+    def test_simplify_moves_examples_and_equivalence(self) -> None:
+        self.assertEqual(simplify_moves(["U", "U", "U"]), ["U'"])
+        self.assertEqual(simplify_moves(["D2", "D'"]), ["D"])
+        self.assertEqual(simplify_moves(["R", "R'"]), [])
+        self.assertEqual(simplify_moves(["U", "y'", "U", "y'", "U", "y'"]), ["U'", "y"])
+        self.assertEqual(simplify_moves(["U", "D", "U'", "D'"]), [])
+
+        # Random sequences with face turns + rotations + slices preserve exact sticker state
+        for seed in range(50):
+            cube = RubiksCube()
+            seq = cube.scramble(length=30, seed=seed)
+            raw = RubiksCube()
+            raw.apply_moves(seq)
+            cleaned = RubiksCube()
+            cleaned.apply_moves(simplify_moves(seq))
+            self.assertEqual(raw, cleaned)
+
+    def test_simplified_solver_on_100_scrambles(self) -> None:
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                cube = RubiksCube()
+                scramble = cube.scramble(length=22, seed=seed + 500)
+                raw = solve_beginners_method(cube, simplify=False)
+                clean = solve_beginners_method(cube, simplify=True)
+                self.assertTrue(clean.solved)
+                self.assertLessEqual(clean.total_moves, raw.total_moves)
+
+                verify = RubiksCube()
+                verify.apply_moves(scramble)
+                verify.apply_moves(clean.all_moves)
                 self.assertTrue(verify.is_solved())
 
     def test_export_json_roundtrip(self) -> None:

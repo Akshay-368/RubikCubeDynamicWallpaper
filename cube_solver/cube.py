@@ -358,3 +358,77 @@ def invert_move(move: str) -> str:
 def invert_sequence(moves: Sequence[str]) -> List[str]:
     """Return the inverse of a move sequence (reversed, each move inverted)."""
     return [invert_move(m) for m in reversed(moves)]
+
+
+# Coaxial move groups that commute with one another around the same 3D axis.
+_COMMUTING_AXIS_GROUP = {
+    "U": 0, "D": 0, "y": 0,
+    "L": 1, "R": 1, "x": 1,
+    "F": 2, "B": 2, "z": 2,
+}
+_AXIS_CANONICAL_ORDER = {
+    0: ("U", "D", "y"),
+    1: ("L", "R", "x"),
+    2: ("F", "B", "z"),
+}
+
+
+def _format_move(base: str, turns_mod_4: int) -> Optional[str]:
+    t = turns_mod_4 % 4
+    if t == 0:
+        return None
+    if t == 1:
+        return base
+    if t == 2:
+        return f"{base}2"
+    return f"{base}'"
+
+
+def simplify_moves(moves: Sequence[str]) -> List[str]:
+    """Collapse redundant consecutive coaxial moves without changing cube state.
+
+    Merges adjacent same-face/rotation turns modulo 4 and recombines commuting
+    same-axis runs (e.g. ``U U U -> U'``, ``D2 D' -> D``, ``U y' U y' U y' -> U' y``).
+    Non-coaxial slice moves (M/E/S) act as barriers (consecutive identical slices
+    still merge).
+    """
+    out: List[str] = []
+    i = 0
+    n = len(moves)
+
+    while i < n:
+        base, turns = parse_move(moves[i])
+        axis = _COMMUTING_AXIS_GROUP.get(base)
+        if axis is None:
+            # Slice move (M/E/S): only combine consecutive identical bases.
+            total = turns
+            i += 1
+            while i < n:
+                nb, nt = parse_move(moves[i])
+                if nb != base:
+                    break
+                total += nt
+                i += 1
+            tok = _format_move(base, total)
+            if tok is not None:
+                out.append(tok)
+            continue
+
+        # Collect maximal run on this commuting axis.
+        counts = {b: 0 for b in _AXIS_CANONICAL_ORDER[axis]}
+        while i < n:
+            nb, nt = parse_move(moves[i])
+            if _COMMUTING_AXIS_GROUP.get(nb) != axis:
+                break
+            counts[nb] += nt
+            i += 1
+
+        for b in _AXIS_CANONICAL_ORDER[axis]:
+            tok = _format_move(b, counts[b])
+            if tok is not None:
+                out.append(tok)
+
+    # Re-run if canceling a group exposed new adjacent same-axis moves.
+    if len(out) < len(moves):
+        return simplify_moves(out)
+    return out
