@@ -2,6 +2,12 @@
 
 A 3×3 Rubik's Cube engine and **Beginner's Method** solver written in Python, built as the foundation for an automated **Blender** animation and **Windows dynamic wallpaper** where the cube scrambles and solves itself in the background.
 
+Rubik's Cube Dynamic Wallpaper | Python, NumPy, Blender (bpy), JSON, Git
+
+Built a 3×3 Rubik's Cube simulator and Beginner's Method solver in Python using a 6×3×3 NumPy state matrix, supporting WCA face turns, slice moves, and whole-cube rotations with an opt-in coaxial move simplifier (e.g., reducing a seeded solve from 169 to 148 moves).
+Verified algebraic correctness and solver reliability with 23 unittest suites covering group-theory cycle orders ((R U) × 105), all 12 rotation conjugations, independent move-replay validation, and 150+ random scrambles.
+Engineered a headless Blender 5.3 (bpy) pipeline consuming versioned solver JSON to procedurally model 26 beveled cubies, apply studio softbox lighting, and keyframe zero-drift quaternion arc turns into a seamless 1920×1080 @ 30 fps looping H.264 wallpaper (2,559 frames, 85.3s).
+
 ---
 
 ## Project Goal & Architecture
