@@ -16,8 +16,8 @@ flowchart LR
 ```
 
 - **Phase 1 (Complete):** Simulate a physically accurate 3×3 cube, generate random scrambles, solve them with the human-style Beginner's Method, optionally simplify redundant coaxial turns (`--simplify`), print each stage's moves and resulting cube net, verify the solution independently, and export the entire run to JSON.
-- **Phase 2 (In Progress — Scene & Animation Ready):** Blender 5.3.1 Python script (`blender_anim/build_and_animate.py`) builds a 26-cubie beveled dark-graphite cube with glossy recessed tiles, dark minimalist studio lighting, zero-drift quaternion arc animation, floating hover, and seamless loop re-orientation. Full `1920×1080 @ 30 fps` MP4 render is next.
-- **Phase 3 (Planned):** Run the rendered looping MP4/WebM as a Windows dynamic wallpaper (e.g., via Lively Wallpaper for low CPU/GPU usage), with an optional future `.glb`/Three.js route for endless unique scrambles.
+- **Phase 2 (Complete):** Blender 5.3.1 Python script (`blender_anim/build_and_animate.py`) builds a 26-cubie beveled dark-graphite cube with glossy recessed tiles, dark minimalist studio lighting, zero-drift quaternion arc animation, floating hover, and seamless loop re-orientation, and renders the full `1920×1080 @ 30 fps` H.264 MP4 wallpaper loop (`runs/rubik_wallpaper.mp4`).
+- **Phase 3 (Planned):** Run the rendered looping MP4 as a Windows dynamic wallpaper (e.g., via Lively Wallpaper for low CPU/GPU usage), with an optional future `.glb`/Three.js route for endless unique scrambles.
 
 ---
 
@@ -28,10 +28,10 @@ flowchart LR
   - The Beginner's Method solver solves arbitrary scrambles from any initial cube orientation, records every stage separately, keeps whole-cube rotations in the move stream so animations feel natural, and supports an opt-in `--simplify` cleanup pass (reduces seed `42` from `169 → 148` moves).
   - **23/23 automated test methods pass**, including 150 random scrambles (lengths 15–34), 100 simplified solver scrambles, all 18 single-move scrambles, 7 rotated starting orientations, independent move-replay checks, and JSON export roundtrip verification.
   - Sample exported runs are included at [`runs/sample_solve.json`](runs/sample_solve.json) (raw) and [`runs/sample_solve_simplified.json`](runs/sample_solve_simplified.json) (simplified for Blender).
-- **Phase 2 (Blender scene & animation) is built and preview-verified.**
+- **Phase 2 (Blender scene, animation & full render) is complete.**
   - Targets **Blender 5.3.1** (tested headless on Windows with an RTX 3050 6GB GPU).
-  - Generates [`blender_anim/rubik_cube.blend`](blender_anim/rubik_cube.blend) (`2559` frames = `85.3s @ 30 fps`, `1920×1080`), verified visually across start, scrambled, white cross, mid-solve, and seamless solved end states.
-  - Full MP4 video encoding via H.264/MPEG4 has been benchmarked on a 20-frame test clip (`~1.25s/frame` at `16` TAA samples with EEVEE raytracing).
+  - Generates [`blender_anim/rubik_cube.blend`](blender_anim/rubik_cube.blend) (`2559` frames = `85.3s @ 30 fps`, `1920×1080`), verified visually across start, scrambled, white cross, mid-solve, floor-clearance check (frame `897`), and seamless solved end states.
+  - Full H.264/MPEG4 wallpaper loop rendered and committed at [`runs/rubik_wallpaper.mp4`](runs/rubik_wallpaper.mp4) (`33.9 MB`, `16` TAA samples with EEVEE raytracing, `47m 58s` render time), alongside a 20-frame test clip at [`blender_anim/test_clip.mp4`](blender_anim/test_clip.mp4).
 - **Phase 3 (Windows dynamic wallpaper) has not started yet.**
 
 ---
@@ -44,7 +44,8 @@ RubikCubeWallpaper/
 ├── RubikCube.py                       # Original prototype/reference script (kept untouched)
 ├── runs/
 │   ├── sample_solve.json              # Raw exported scramble + solve run (seed 42)
-│   └── sample_solve_simplified.json   # Simplified run for Blender (seed 42, 148 moves)
+│   ├── sample_solve_simplified.json   # Simplified run for Blender (seed 42, 148 moves)
+│   └── rubik_wallpaper.mp4            # Full rendered 85.3s 1080p@30fps wallpaper loop (33.9 MB)
 ├── cube_solver/
 │   ├── __init__.py                    # Package exports
 │   ├── cube.py                        # RubiksCube class, moves, rotations, simplify_moves()
@@ -55,6 +56,7 @@ RubikCubeWallpaper/
 └── blender_anim/
     ├── build_and_animate.py           # Blender 5.x cube builder, studio setup & animator
     ├── rubik_cube.blend               # Generated animated scene (opens in Camera + Rendered)
+    ├── test_clip.mp4                  # 20-frame H.264 encoder test clip (325 KB)
     └── previews/                      # Rendered 1920x1080 key-moment preview PNGs
 ```
 
@@ -346,7 +348,7 @@ Current work lives on `feat/blender-animation`, branched off `dev` (after `feat/
 
 - [x] **Optional move-cleanup pass (Phase 1 polish):** Added `--simplify` flag collapsing redundant same-axis turns (`D2 D' → D`, `U U U → U'`, `U y' U y' U y' → U' y`).
 - [x] **Blender 3×3 cube rig & animation script (Phase 2):** Built `blender_anim/build_and_animate.py` with 26 beveled dark-graphite cubies, glossy recessed tiles, dark minimalist studio lighting, zero-drift quaternion arc animation, and seamless loop re-orientation.
-- [ ] **Render full wallpaper loop (Phase 2 finish):** Optimize EEVEE sample settings if desired and render the full `85.3s` `1920×1080 @ 30 fps` H.264 MP4 loop (plus optional multi-scramble compilation).
+- [x] **Render full wallpaper loop (Phase 2 finish):** Rendered `runs/rubik_wallpaper.mp4` (`85.3s`, `1920×1080 @ 30 fps`, H.264 `HIGH`, `16` TAA samples with EEVEE raytracing, `33.9 MB`) and committed both MP4s to the repo.
 - [ ] **Windows dynamic wallpaper setup (Phase 3):**
-  - **Option A (Low overhead):** Set the rendered MP4/WebM loop as the Windows desktop background via Lively Wallpaper.
-  - **Option B (Endless unique scrambles):** Export the Blender cube model as `.glb`/`.glTF` and play back live solver runs in real time (e.g., Three.js inside Lively Wallpaper or a lightweight desktop app).
+  - **Option A (Low overhead):** Set `runs/rubik_wallpaper.mp4` as the Windows desktop background via Lively Wallpaper (with auto-pause on fullscreen/battery).
+  - **Option B (Endless unique scrambles):** Export the Blender cube model as `.glb`/`.glTF` and play back live solver runs in real time (e.g., Three.js inside Lively Wallpaper—using cheap baked reflections/shadows for smooth 60 fps instead of offline raytracing).
