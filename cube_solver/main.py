@@ -32,6 +32,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Print single-letter color codes instead of numbered stickers (W1..W9).",
     )
     parser.add_argument(
+        "--simplify",
+        action="store_true",
+        help="Collapse redundant consecutive same-axis moves within each stage (cleaner for animation).",
+    )
+    parser.add_argument(
         "--export-json",
         type=str,
         default=None,
@@ -49,7 +54,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(cube.format_net(colors_only=args.colors_only))
     print()
 
-    result = solve_beginners_method(cube, colors_only_nets=args.colors_only)
+    result = solve_beginners_method(
+        cube,
+        colors_only_nets=args.colors_only,
+        simplify=args.simplify,
+    )
 
     print("=== SOLUTION (BEGINNER'S METHOD) ===")
     for idx, stage in enumerate(result.stages, start=1):
