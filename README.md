@@ -17,13 +17,13 @@ flowchart LR
 
 - **Phase 1 (Complete):** Simulate a physically accurate 3×3 cube, generate random scrambles, solve them with the human-style Beginner's Method, optionally simplify redundant coaxial turns (`--simplify`), print each stage's moves and resulting cube net, verify the solution independently, and export the entire run to JSON.
 - **Phase 2 (Complete):** Blender 5.3.1 Python script (`blender_anim/build_and_animate.py`) builds a 26-cubie beveled dark-graphite cube with glossy recessed tiles, dark minimalist studio lighting, zero-drift quaternion arc animation, floating hover, and seamless loop re-orientation, and renders the full `1920×1080 @ 30 fps` H.264 MP4 wallpaper loop (`runs/rubik_wallpaper.mp4`).
-- **Phase 3 (Planned):** Run the rendered looping MP4 as a Windows dynamic wallpaper (e.g., via Lively Wallpaper for low CPU/GPU usage), with an optional future `.glb`/Three.js route for endless unique scrambles.
+- **Phase 3 (Complete):** Running live on Windows 11 via **Lively Wallpaper `2.2.1.0`** playing `runs/rubik_wallpaper.mp4` on a seamless loop with minimal CPU/GPU/battery overhead.
 
 ---
 
 ## Current State
 
-- **Phase 1 is complete and verified.**
+- **Phase 1 (Python cube engine & solver) is complete and verified.**
   - All 12 face turns (`U`, `L`, `F`, `R`, `B`, `D`, clockwise and counter-clockwise), double turns (`U2`, `U'2`, etc.), whole-cube rotations (`x`, `y`, `z`), and slice moves (`M`, `E`, `S`) are implemented and algebraically verified.
   - The Beginner's Method solver solves arbitrary scrambles from any initial cube orientation, records every stage separately, keeps whole-cube rotations in the move stream so animations feel natural, and supports an opt-in `--simplify` cleanup pass (reduces seed `42` from `169 → 148` moves).
   - **23/23 automated test methods pass**, including 150 random scrambles (lengths 15–34), 100 simplified solver scrambles, all 18 single-move scrambles, 7 rotated starting orientations, independent move-replay checks, and JSON export roundtrip verification.
@@ -32,7 +32,8 @@ flowchart LR
   - Targets **Blender 5.3.1** (tested headless on Windows with an RTX 3050 6GB GPU).
   - Generates [`blender_anim/rubik_cube.blend`](blender_anim/rubik_cube.blend) (`2559` frames = `85.3s @ 30 fps`, `1920×1080`), verified visually across start, scrambled, white cross, mid-solve, floor-clearance check (frame `897`), and seamless solved end states.
   - Full H.264/MPEG4 wallpaper loop rendered and committed at [`runs/rubik_wallpaper.mp4`](runs/rubik_wallpaper.mp4) (`33.9 MB`, `16` TAA samples with EEVEE raytracing, `47m 58s` render time), alongside a 20-frame test clip at [`blender_anim/test_clip.mp4`](blender_anim/test_clip.mp4).
-- **Phase 3 (Windows dynamic wallpaper) has not started yet.**
+- **Phase 3 (Windows dynamic wallpaper) is complete.**
+  - **Lively Wallpaper `2.2.1.0`** is installed and actively running [`runs/rubik_wallpaper.mp4`](runs/rubik_wallpaper.mp4) seamlessly behind the Windows 11 desktop icons.
 
 ---
 
@@ -64,9 +65,9 @@ RubikCubeWallpaper/
 
 ## Setup & Requirements
 
+### 1. Python (Phase 1)
 - **Python 3.10+** (developed and tested on Python 3.12)
 - **NumPy** (`pip install numpy`)
-- **Blender 5.3+** (for Phase 2; installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` on Windows)
 
 ```powershell
 # Clone and switch to the active feature branch
@@ -74,6 +75,68 @@ git clone https://github.com/Akshay-368/RubikCubeDynamicWallpaper.git
 cd RubikCubeDynamicWallpaper
 git checkout feat/blender-animation
 ```
+
+### 2. Blender 5.3.1 (Phase 2)
+Blender is installed via Windows Package Manager (`winget`):
+
+```powershell
+winget install --id BlenderFoundation.Blender --exact --accept-package-agreements --accept-source-agreements
+```
+
+- **Windows UAC prompt:** The MSI installer asks for administrator permission—click **Yes** when prompted.
+- **Default install path:** `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
+- **Dependencies:** None extra—Blender ships with its **own bundled Python interpreter** containing `bpy`, `bmesh`, and `mathutils`.
+- **Editor warning note:** If VS Code / Pylance reports `Cannot find module 'bmesh'` or `'bpy'` in `blender_anim/build_and_animate.py`, nothing is broken—it's just linting against system Python 3.12. You can ignore it, or install type stubs for autocomplete:
+  ```powershell
+  pip install fake-bpy-module-latest
+  ```
+- **Verify installation:**
+  ```powershell
+  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --version
+  ```
+
+### 3. Lively Wallpaper 2.2.1.0 (Phase 3)
+Lively Wallpaper is the free, open-source Windows app that plays video wallpapers behind desktop icons. Install it via `winget`:
+
+```powershell
+winget install --id rocksdanister.LivelyWallpaper --exact --accept-package-agreements --accept-source-agreements
+```
+
+- **Dependencies (installed automatically by `winget`):**
+  - `Microsoft.VCRedist.2015+.x64` (Visual C++ x64 Redistributable)
+  - `Microsoft.EdgeWebView2Runtime` (Microsoft Edge WebView2 Runtime — required by Lively's UI and optional HTML/WebGL wallpapers)
+- **Windows UAC prompt:** Approve the administrator prompt during setup.
+- **Default install path:** `C:\Program Files\Lively Wallpaper\Lively.exe`
+- **Verify / launch:** Click **Lively Wallpaper** on the desktop or Start Menu (it uses the rainbow flower icon).
+
+---
+
+## How to Set Up & Navigate Lively Wallpaper (Phase 3)
+
+> **Important:** Windows **Settings → Personalization → Background** only supports still images, not `.mp4` videos. Always apply the video through **Lively Wallpaper**.
+
+### Applying `rubik_wallpaper.mp4`
+1. Open **Lively Wallpaper** (double-click the rainbow flower desktop shortcut, click its taskbar icon, or expand the system tray chevron **`^`** near the clock).
+2. Click the **`+` (Add Wallpaper)** icon in the left sidebar.
+3. Click **Browse** (or drag and drop directly into the window) and choose:
+   ```text
+   c:\Users\aksha\RubikCubeWallpaper\runs\rubik_wallpaper.mp4
+   ```
+4. Click **OK** to save it to your **Library** and immediately apply it behind your desktop icons.
+
+*(Note: Lively v2.2.1.0's `Lively.exe setwp` command does not apply unadded external files reliably on first run—adding the MP4 through the `+` button in the Lively UI works reliably every time.)*
+
+### Navigating Lively Wallpaper
+- **Library** (left sidebar): Switch between wallpapers, right-click a tile to **Set as Wallpaper**, **Customize**, or **Delete**.
+- **System Tray (`^` near clock):** Right-click the Lively flower icon anytime to **Pause/Play**, **Mute**, **Open Lively**, or **Exit**.
+- **Settings (gear icon) → General:**
+  - Enable **Start with Windows** so the wallpaper resumes automatically on boot.
+- **Settings → Performance (recommended for laptops):**
+  - **Other application fullscreen:** `Pause` *(zero overhead during games or fullscreen video)*
+  - **Laptop on battery:** `Pause` *(optional—saves battery when unplugged)*
+  - **Other application focused:** `Keep running` *(or `Pause` for maximum battery life)*
+- **Settings → Wallpaper → Video Player:**
+  - Keep **`mpv`** selected for lightweight hardware-accelerated H.264 decoding.
 
 ---
 
@@ -349,6 +412,7 @@ Current work lives on `feat/blender-animation`, branched off `dev` (after `feat/
 - [x] **Optional move-cleanup pass (Phase 1 polish):** Added `--simplify` flag collapsing redundant same-axis turns (`D2 D' → D`, `U U U → U'`, `U y' U y' U y' → U' y`).
 - [x] **Blender 3×3 cube rig & animation script (Phase 2):** Built `blender_anim/build_and_animate.py` with 26 beveled dark-graphite cubies, glossy recessed tiles, dark minimalist studio lighting, zero-drift quaternion arc animation, and seamless loop re-orientation.
 - [x] **Render full wallpaper loop (Phase 2 finish):** Rendered `runs/rubik_wallpaper.mp4` (`85.3s`, `1920×1080 @ 30 fps`, H.264 `HIGH`, `16` TAA samples with EEVEE raytracing, `33.9 MB`) and committed both MP4s to the repo.
-- [ ] **Windows dynamic wallpaper setup (Phase 3):**
-  - **Option A (Low overhead):** Set `runs/rubik_wallpaper.mp4` as the Windows desktop background via Lively Wallpaper (with auto-pause on fullscreen/battery).
-  - **Option B (Endless unique scrambles):** Export the Blender cube model as `.glb`/`.glTF` and play back live solver runs in real time (e.g., Three.js inside Lively Wallpaper—using cheap baked reflections/shadows for smooth 60 fps instead of offline raytracing).
+- [x] **Windows dynamic wallpaper setup (Phase 3 — Option A):** Installed **Lively Wallpaper `2.2.1.0`** (with `Microsoft.VCRedist.2015+.x64` and `Microsoft.EdgeWebView2Runtime`) and applied `runs/rubik_wallpaper.mp4` live on Windows 11.
+- [ ] **Optional future enhancements:**
+  - **Multi-scramble loop:** Generate 3–4 different seeded runs and concatenate them into a ~5-minute video so it repeats less often.
+  - **Real-time endless scrambles (Option B):** Export the Blender cube model as `.glb`/`.glTF` and build a lightweight **Three.js / WebGL** wallpaper hosted inside Lively Wallpaper (using a pre-baked environment map and simple soft shadows for smooth 60–120 fps and truly endless random scrambles instead of offline raytracing).
